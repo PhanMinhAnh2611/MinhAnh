@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>TING TING HOT POT - Bảng Chấm Công</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      margin: 0;
+      background: #f3f4f6;
+      color: #333;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px;
+      font-size: 28px;
+      font-weight: bold;
+      color: #e63946;
+      text-shadow: 0 0 10px rgba(255, 0, 0, 0.6);
+    }
+
+    .container {
+      width: 95%;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+      overflow-x: auto;
+      transition: all 0.3s ease-in-out;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1000px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 6px;
+      text-align: center;
+    }
+
+    th {
+      background: #2563eb;
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    td input {
+      width: 60px;
+      padding: 4px;
+      text-align: center;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+      transition: all 0.2s;
+    }
+
+    td input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 8px #60a5fa;
+    }
+
+    button {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: white;
+      padding: 8px 14px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease-in-out;
+    }
+
+    .fade-out {
+      animation: fadeOut 0.5s ease-in-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(-10px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    @keyframes fadeOut {
+      from {opacity: 1;}
+      to {opacity: 0; height: 0;}
+    }
+  </style>
+</head>
+<body>
+  <header>🔥 TING TING HOT POT 🔥</header>
+  <div class="container">
+    <button onclick="addEmployee()">➕ Thêm nhân viên</button>
+    <button onclick="exportExcel()">📂 Xuất Excel</button>
+    <table id="timesheet">
+      <thead>
+        <tr>
+          <th>Nhân viên</th>
+          <th>Lương/giờ</th>
+          <!-- Ngày 1–31 -->
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const tableHead = document.querySelector("#timesheet thead tr");
+    const tbody = document.getElementById("table-body");
+
+    // thêm cột ngày 1-31
+    for (let i=1; i<=31; i++) {
+      const th = document.createElement("th");
+      th.textContent = i;
+      tableHead.appendChild(th);
+    }
+    tableHead.insertAdjacentHTML("beforeend", "<th>Tổng giờ</th><th>Tổng lương</th><th>Hành động</th>");
+
+    // load data
+    let employees = JSON.parse(localStorage.getItem("employees")) || [];
+
+    function saveData() {
+      localStorage.setItem("employees", JSON.stringify(employees));
+    }
+
+    function render() {
+      tbody.innerHTML = "";
+      employees.forEach((emp, idx) => {
+        const tr = document.createElement("tr");
+        tr.classList.add("fade-in");
+
+        let html = `
+          <td><input value="${emp.name}" onchange="updateName(${idx}, this.value)"></td>
+          <td><input type="number" value="${emp.rate}" onchange="updateRate(${idx}, this.value)"></td>
+        `;
+
+        let totalHours = 0;
+        for (let d=1; d<=31; d++) {
+          let val = emp.hours[d] || "";
+          totalHours += Number(val)||0;
+          html += `<td><input type="number" min="0" value="${val}" 
+                   onchange="updateHour(${idx}, ${d}, this.value)"></td>`;
+        }
+        const totalSalary = totalHours * emp.rate;
+        html += `<td>${totalHours}</td><td>${totalSalary.toLocaleString()}</td>
+                 <td><button onclick="deleteEmployee(${idx}, this)">❌ Xóa</button></td>`;
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addEmployee() {
+      employees.push({name:"Nhân viên mới", rate:0, hours:{}});
+      saveData();
+      render();
+    }
+
+    function deleteEmployee(idx, btn) {
+      const row = btn.closest("tr");
+      row.classList.add("fade-out");
+      setTimeout(()=> {
+        employees.splice(idx,1);
+        saveData();
+        render();
+      }, 500);
+    }
+
+    function updateName(idx, val) {
+      employees[idx].name = val;
+      saveData();
+    }
+
+    function updateRate(idx, val) {
+      employees[idx].rate = Number(val);
+      saveData();
+      render();
+    }
+
+    function updateHour(idx, day, val) {
+      employees[idx].hours[day] = Number(val);
+      saveData();
+      render();
+    }
+
+    function exportExcel() {
+      alert("👉 Chức năng Export Excel sẽ thêm sau (cần thư viện XLSX.js).");
+    }
+
+    render();
+  </script>
+</body>
+</html>
